@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CineHub: Book Movie Tickets</title>
+<style>
+  :root { --brand:#f84464; --dark:#1f2533; --grey:#8a8f98; --line:#e6e6e8; --bg:#f5f5f6; --green:#1aa260; --gold:#f5b301; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Arial, Helvetica, sans-serif; background:var(--bg); color:var(--dark); }
+  a { color:inherit; text-decoration:none; }
+  header { background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:10; }
+  .nav { max-width:1200px; margin:auto; display:flex; align-items:center; gap:18px; padding:12px 16px; }
+  .logo { font-size:24px; font-weight:900; color:var(--brand); letter-spacing:-.5px; cursor:pointer; }
+  .crumb { font-size:14px; color:var(--grey); }
+  .crumb a:hover { color:var(--brand); }
+  .wrap { max-width:1200px; margin:auto; padding:22px 16px 60px; }
+  h1 { font-size:24px; margin:4px 0 14px; }
+  h2 { font-size:18px; margin:0 0 12px; }
+  .panel { background:#fff; border-radius:8px; padding:18px; margin-bottom:16px; box-shadow:0 1px 2px rgba(0,0,0,.05); }
+  .muted { color:var(--grey); font-size:13px; }
+  .btn { background:var(--brand); color:#fff; border:0; padding:10px 18px; border-radius:4px; font-weight:700; cursor:pointer; font-size:14px; }
+  .btn.outline { background:#fff; color:var(--brand); border:1px solid var(--brand); }
+  .btn.ghost { background:#eee; color:var(--dark); }
+  .btn:disabled { background:#ccc; cursor:default; }
+  input, select { padding:10px; border:1px solid var(--line); border-radius:4px; font-size:14px; background:#fff; }
+  input.search { width:100%; max-width:380px; }
+
+  /* home: city tiles */
+  .cities { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px,1fr)); gap:14px; }
+  .city { background:#fff; border-radius:8px; padding:22px 14px; text-align:center; font-weight:700; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,.05); border:2px solid transparent; }
+  .city:hover { border-color:var(--brand); color:var(--brand); }
+
+  /* home: poster carousel */
+  .carousel { position:relative; overflow:hidden; border-radius:10px; background:#111; margin-bottom:26px; }
+  .track { display:flex; transition:transform .6s ease; }
+  .slide { min-width:100%; position:relative; height:260px; }
+  .slide .bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; filter:blur(24px) brightness(.45); transform:scale(1.2); }
+  .slide .inner { position:relative; height:100%; display:flex; align-items:center; gap:22px; padding:0 60px; color:#fff; }
+  .slide .poster { width:150px; height:225px; object-fit:cover; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.55); }
+  .slide .info h2 { color:#fff; font-size:26px; margin:0 0 8px; }
+  .slide .info .muted { color:#e2e2e6; }
+  .dots { position:absolute; left:0; right:0; bottom:10px; display:flex; justify-content:center; gap:6px; flex-wrap:wrap; padding:0 50px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,.35); cursor:pointer; }
+  .dot.on { background:#fff; }
+  @media (max-width:640px) {
+    .slide { height:220px; }
+    .slide .inner { padding:0 30px; gap:14px; }
+    .slide .poster { width:110px; height:165px; }
+    .slide .info h2 { font-size:20px; }
+  }
+
+  /* movies grid */
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px,1fr)); gap:18px; }
+  .card { background:#fff; border-radius:6px; overflow:hidden; cursor:pointer; box-shadow:0 1px 3px rgba(0,0,0,.08); transition:transform .15s; }
+  .card:hover { transform:translateY(-3px); }
+  .card img { width:100%; aspect-ratio:2/3; object-fit:cover; display:block; background:#ddd; }
+  .card .info { padding:10px; }
+  .card .t { font-weight:700; font-size:14px; margin-bottom:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .card .m { font-size:12px; color:var(--grey); line-height:1.5; }
+  .tag { display:inline-block; font-size:10px; font-weight:700; padding:2px 6px; border-radius:3px; background:#eef; color:#334; margin-right:4px; }
+  .tag.hol { background:#e0f2fe; color:#075985; }
+  .tag.bol { background:#fef3c7; color:#92400e; }
+
+  /* movie page */
+  .hero { display:flex; gap:22px; flex-wrap:wrap; }
+  .hero img { width:170px; border-radius:6px; }
+  .hero .meta { font-size:14px; color:var(--grey); line-height:1.8; }
+  .filters { display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin-bottom:14px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; }
+  .chip { padding:7px 14px; border:1px solid var(--line); border-radius:20px; cursor:pointer; font-size:13px; background:#fff; }
+  .chip.on { background:var(--dark); color:#fff; border-color:var(--dark); }
+  .theatre { border-bottom:1px solid var(--line); padding:14px 0; }
+  .theatre:last-child { border-bottom:0; }
+  .theatre h3 { margin:0 0 8px; font-size:15px; }
+  .times { display:flex; gap:8px; flex-wrap:wrap; }
+  .time { border:1px solid var(--green); color:var(--green); padding:6px 10px; border-radius:4px; font-size:13px; font-weight:700; cursor:pointer; background:#fff; text-align:center; }
+  .time small { display:block; font-weight:400; color:var(--grey); font-size:10px; }
+  .time:hover { background:#eafaf1; }
+
+  /* how many seats modal */
+  .overlay { position:fixed; inset:0; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; z-index:50; padding:16px; }
+  .modal { background:#fff; border-radius:10px; width:100%; max-width:420px; padding:22px; text-align:center; }
+  .modal h2 { font-size:20px; margin:0 0 16px; }
+  .counts { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-bottom:18px; }
+  .count { width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .count:hover { background:#f2f2f3; }
+  .count.on { background:var(--brand); color:#fff; font-weight:700; }
+  .tierprices { display:flex; justify-content:center; gap:28px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:12px 0; margin-bottom:16px; }
+  .tierprices b { display:block; font-size:11px; color:var(--grey); font-weight:400; }
+  .tierprices .p { font-weight:700; font-size:14px; }
+  .modal .btn { width:100%; }
+
+  /* seats */
+  .screen { text-align:center; font-size:12px; color:var(--grey); border-top:4px solid #cfd3da; border-radius:50%/14px; padding-top:8px; margin:0 auto 18px; max-width:560px; letter-spacing:2px; }
+  .tierhead { text-align:center; font-size:12px; font-weight:700; margin:12px 0 6px; color:var(--dark); }
+  .seatrow { display:flex; gap:6px; justify-content:center; margin-bottom:6px; align-items:center; }
+  .rowlbl { width:14px; font-size:11px; color:var(--grey); text-align:center; }
+  .seat { width:28px; height:26px; border-radius:6px 6px 2px 2px; background:#d9f5e4; border:1px solid var(--green); font-size:8px; display:flex; align-items:center; justify-content:center; color:#0a5; cursor:pointer; user-select:none; }
+  .seat:hover:not(.taken) { background:#b8ecd0; }
+  .seat.taken { background:#e6e6e6; border-color:#e6e6e6; color:#aaa; cursor:not-allowed; }
+  .seat.picked { background:var(--brand); border-color:var(--brand); color:#fff; }
+  .legend { display:flex; gap:18px; justify-content:center; font-size:12px; color:var(--grey); margin:12px 0; flex-wrap:wrap; }
+  .legend i { display:inline-block; width:14px; height:12px; border-radius:3px; margin-right:6px; vertical-align:middle; }
+  .bar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; border-top:1px solid var(--line); padding-top:14px; margin-top:10px; }
+  .timer { color:#c25e00; font-weight:700; }
+  .err { color:#b91c1c; font-weight:700; margin-top:10px; min-height:20px; }
+
+  /* forms */
+  form.stack { display:grid; gap:12px; max-width:420px; }
+  form.stack label { font-size:13px; color:var(--grey); display:grid; gap:4px; }
+
+  /* ticket */
+  .ticket { background:#fff; border-radius:10px; overflow:hidden; max-width:620px; margin:auto; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+  .ticket .top { background:linear-gradient(90deg,var(--brand),#ff8a65); color:#fff; padding:18px 22px; }
+  .ticket .top h2 { color:#fff; margin:0; font-size:22px; }
+  .ticket .top .sub { opacity:.9; font-size:13px; margin-top:4px; }
+  .ticket .body { padding:20px 22px; display:grid; grid-template-columns:1fr 1fr; gap:14px 20px; font-size:14px; }
+  .ticket .body b { display:block; font-size:11px; color:var(--grey); text-transform:uppercase; letter-spacing:.5px; font-weight:700; }
+  .ticket .foot { border-top:2px dashed var(--line); padding:14px 22px; display:flex; justify-content:space-between; align-items:center; }
+  .ticket .id { font-family:Consolas, monospace; font-weight:700; font-size:16px; }
+  .success-banner { text-align:center; color:var(--green); font-weight:700; font-size:18px; margin-bottom:14px; }
+  .bk { display:flex; justify-content:space-between; gap:10px; border-bottom:1px solid var(--line); padding:10px 0; font-size:14px; flex-wrap:wrap; }
+  footer { text-align:center; color:var(--grey); font-size:12px; padding:30px; }
+  @media (max-width:640px) { .ticket .body { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <div class="logo" onclick="go('/')">CineHub</div>
+    <div class="crumb" id="crumb"></div>
+    <div style="margin-left:auto"><a href="/" onclick="event.preventDefault();go('/bookings')" style="font-size:14px;font-weight:700">My bookings</a></div>
+  </div>
+</header>
+
+<main class="wrap" id="app">Loading...</main>
+
+<footer>CineHub is a demo project using dummy data. Posters are generated artwork.</footer>
+
+<script>
+const app = document.getElementById('app');
+const crumb = document.getElementById('crumb');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+// Current picks: city, movie (slug), language, format, and the show we're booking.
+let ctx = { city:null, movie:null, lang:null, fmt:null, theatre:'' };
+let seatState = null;   // { showId, labels:Set, hold:{id,expires,total,seats}, timer }
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const data = await r.json().catch(() => ({}));
+  return { ok:r.ok, data };
+}
+const post = (p, o) => api(p, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(o) });
+// The server resolves jpg/jpeg/png/svg for this id, so one URL covers every upload format.
+const poster = (id, cls = '') => `<img class="${cls}" src="/posters/${id}.jpg" alt="">`;
+
+// ----- router -----
+function go(path) { history.pushState({}, '', path); route(); }
+window.addEventListener('popstate', route);
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[data-link]');
+  if (a) { e.preventDefault(); go(a.getAttribute('href')); }
+});
+
+function clearSeatTimer() { if (seatState && seatState.timer) clearInterval(seatState.timer); seatState = null; }
+
+async function route() {
+  clearSeatTimer();
+  closeSeatModal();
+  clearCarousel();
+  const parts = location.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+  const crumbs = [];
+  if (parts.length === 0) return home();
+  if (parts[0] === 'bookings') return bookingsPage();
+  if (parts[0] === 'ticket' && parts[1]) return ticketPage(parts[1]);
+  const city = parts[0];
+  crumbs.push(`<a href="/${encodeURIComponent(city)}" data-link>${esc(city)}</a>`);
+  if (parts.length === 1) return cityPage(city, crumbs);
+  const slug = parts[1];
+  crumbs.push(`<a href="/${encodeURIComponent(city)}/${encodeURIComponent(slug)}" data-link>${esc(slug)}</a>`);
+  if (parts.length === 2) return moviePage(city, slug, crumbs);
+  if (parts.length === 3) return ticketPage(parts[2]); // /city/movie/TICKET_ID
+  return notFound();
+}
+
+function setCrumb(list) { crumb.innerHTML = list.length ? '/ ' + list.join(' / ') : ''; }
+function notFound() { setCrumb([]); app.innerHTML = '<div class="panel"><h1>Page not found</h1><a href="/" data-link>Go home</a></div>'; }
+
+// ----- home: poster carousel + cities -----
+let carouselTimer = null;
+
+function clearCarousel() { if (carouselTimer) clearInterval(carouselTimer); carouselTimer = null; }
+
+function startCarousel(n) {
+  if (!n) return;
+  const track = document.getElementById('track');
+  let i = 0;
+  const show = k => {
+    i = (k + n) % n;
+    track.style.transform = `translateX(-${i * 100}%)`;
+    document.querySelectorAll('#dots .dot').forEach((d, j) => d.classList.toggle('on', j === i));
+  };
+  document.getElementById('dots').onclick = e => {
+    const d = e.target.closest('.dot');
+    if (d) show(+d.dataset.i);
+  };
+  carouselTimer = setInterval(() => show(i + 1), 3500);
+  // Pause while the pointer is over the carousel so the movie info can be read.
+  const carousel = track.parentElement;
+  carousel.onmouseenter = () => clearCarousel();
+  carousel.onmouseleave = () => { clearCarousel(); carouselTimer = setInterval(() => show(i + 1), 3500); };
+}
+
+async function home() {
+  setCrumb([]);
+  const { data: cities } = await api('/api/cities');
+  const { data: movies } = await api(`/api/movies?city=${encodeURIComponent(cities[0])}`);
+  app.innerHTML = `
+    <h1>Now showing</h1>
+    <div class="carousel">
+      <div class="track" id="track">
+        ${movies.map(m => `<div class="slide">
+          ${poster(m.id, 'bg')}
+          <div class="inner">
+            ${poster(m.id, 'poster')}
+            <div class="info">
+              <span class="tag ${m.origin === 'Bollywood' ? 'bol' : 'hol'}">${m.origin}</span>
+              <h2>${esc(m.title)}</h2>
+              <div class="muted">${m.genre} · ${m.languages.join(', ')} · ${Math.floor(m.minutes/60)}h ${m.minutes%60}m</div>
+            </div>
+          </div>
+        </div>`).join('')}
+      </div>
+      <div class="dots" id="dots">${movies.map((_, i) => `<span class="dot ${i === 0 ? 'on' : ''}" data-i="${i}"></span>`).join('')}</div>
+    </div>
+    <h1>Select your city</h1>
+    <div class="cities">${cities.map(c => `<a class="city" href="/${encodeURIComponent(c)}" data-link>${esc(c)}</a>`).join('')}</div>`;
+  startCarousel(movies.length);
+}
+
+// ----- city: movies -----
+async function cityPage(city, crumbs) {
+  setCrumb(crumbs);
+  const { data } = await api(`/api/movies?city=${encodeURIComponent(city)}`);
+  app.innerHTML = `<h1>Movies in ${esc(city)} <span class="muted">(${data.length})</span></h1>
+    <div style="margin-bottom:16px"><input class="search" id="q" placeholder="Search movies"></div>
+    <div class="grid" id="grid"></div>`;
+  const draw = list => {
+    document.getElementById('grid').innerHTML = list.length ? list.map(m => `
+      <a class="card" href="/${encodeURIComponent(city)}/${m.slug}" data-link>
+        ${poster(m.id)}
+        <div class="info">
+          <div class="t">${esc(m.title)}</div>
+          <div class="m"><span class="tag ${m.origin==='Bollywood'?'bol':'hol'}">${m.origin}</span>${m.genre}<br>${m.languages.join(', ')} · ${Math.floor(m.minutes/60)}h ${m.minutes%60}m</div>
+        </div>
+      </a>`).join('') : '<p class="muted">No movies found.</p>';
+  };
+  draw(data);
+  let t;
+  document.getElementById('q').addEventListener('input', e => {
+    clearTimeout(t);
+    t = setTimeout(async () => {
+      const r = await api(`/api/movies?city=${encodeURIComponent(city)}&q=${encodeURIComponent(e.target.value)}`);
+      draw(r.data);
+    }, 180);
+  });
+}
+
+// ----- movie: language + format + timings -----
+async function moviePage(city, slug, crumbs) {
+  const [{ data: movies }, { data: dates }] = await Promise.all([
+    api(`/api/movies?city=${encodeURIComponent(city)}`), api('/api/dates')]);
+  const m = movies.find(x => x.slug === slug);
+  if (!m) return notFound();
+  setCrumb(crumbs.concat([esc(m.title)]));
+  ctx = { city, movie:slug, lang:null, fmt:null, theatre:'', date:dates[0], dates, movieId:m.id, title:m.title, languages:m.languages };
+  app.innerHTML = `
+    <div class="panel hero">
+      ${poster(m.id)}
+      <div>
+        <h1 style="margin-top:0">${esc(m.title)}</h1>
+        <div class="meta"><span class="tag ${m.origin==='Bollywood'?'bol':'hol'}">${m.origin}</span>${m.genre} · ${Math.floor(m.minutes/60)}h ${m.minutes%60}m<br>
+        Languages: ${m.languages.join(', ')}</div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="muted" style="margin-bottom:6px">Date</div>
+      <div class="chips" id="dates" style="margin-bottom:16px">${dates.map((d, i) => `<span class="chip ${i === 0 ? 'on' : ''}" data-v="${d}">${dayLabel(d, i)}</span>`).join('')}</div>
+      <div class="filters">
+        <div><div class="muted" style="margin-bottom:6px">Language</div>
+          <div class="chips" id="langs">${['All', ...m.languages].map(l => `<span class="chip ${l==='All'?'on':''}" data-v="${l}">${l}</span>`).join('')}</div></div>
+        <div><div class="muted" style="margin-bottom:6px">Experience</div>
+          <div class="chips" id="fmts">${['All','2D','3D'].map(f => `<span class="chip ${f==='All'?'on':''}" data-v="${f}">${f}</span>`).join('')}</div></div>
+        <div><div class="muted" style="margin-bottom:6px">Theatre</div>
+          <input id="tsearch" placeholder="Search theatre name" style="min-width:220px"></div>
+      </div>
+      <div id="theatres"><p class="muted">Loading timings...</p></div>
+    </div>`;
+  document.getElementById('langs').onclick = e => pickChip(e, 'lang');
+  document.getElementById('fmts').onclick = e => pickChip(e, 'fmt');
+  document.getElementById('dates').onclick = e => pickChip(e, 'date');
+  document.getElementById('tsearch').addEventListener('input', e => { ctx.theatre = e.target.value; loadTheatres(); });
+  loadTheatres();
+}
+
+function pickChip(e, key) {
+  const c = e.target.closest('.chip'); if (!c) return;
+  const parent = c.parentElement;
+  parent.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === c));
+  ctx[key] = c.dataset.v === 'All' ? null : c.dataset.v;
+  loadTheatres();
+}
+
+function dayLabel(iso, i) {
+  if (i === 0) return 'Today';
+  if (i === 1) return 'Tomorrow';
+  return new Date(iso + 'T00:00:00').toLocaleDateString('en-IN',
+    { weekday:'short', day:'numeric', month:'short' });
+}
+
+async function loadTheatres() {
+  const { data } = await api(`/api/city-shows?city=${encodeURIComponent(ctx.city)}&movie=${ctx.movieId}&date=${encodeURIComponent(ctx.date)}`);
+  const box = document.getElementById('theatres');
+  if (!box) return;
+  // Late at night every show today has started: open on tomorrow instead of an empty page.
+  if (!ctx.autoDate && !data.length && ctx.date === ctx.dates[0]) {
+    ctx.autoDate = true;
+    ctx.date = ctx.dates[1];
+    document.querySelectorAll('#dates .chip').forEach((c, i) => c.classList.toggle('on', i === 1));
+    return loadTheatres();
+  }
+  ctx.autoDate = true;
+  const q = (ctx.theatre || '').trim().toLowerCase();
+  let any = false;
+  box.innerHTML = data.map(t => {
+    if (q && !t.theatre.toLowerCase().includes(q)) return '';
+    const shows = t.shows.filter(s => (!ctx.lang || s.language === ctx.lang) && (!ctx.fmt || s.format === ctx.fmt));
+    if (!shows.length) return '';
+    any = true;
+    return `<div class="theatre"><h3>${esc(t.theatre)}</h3><div class="times">${shows.map(s => `
+      <div class="time" onclick="askSeatCount('${s.id}')">${s.time}<small>${s.format} · ${s.language} · ${s.free} seats</small></div>`).join('')}</div></div>`;
+  }).join('');
+  if (!any) {
+    const todayDone = !ctx.lang && !ctx.fmt && !q && ctx.date === ctx.dates[0];
+    box.innerHTML = `<p class="muted">${q ? 'No theatres match your search.'
+      : todayDone ? "All of today's shows have already started. Pick another date."
+      : 'No shows match these filters.'}</p>`;
+  }
+}
+
+// ----- seat selection (on the movie page) -----
+let seatModal = null; // { showId, count, data } while the "How many seats?" modal is open
+
+async function askSeatCount(showId) {
+  if (document.getElementById('seatModal')) return; // ignore double-clicks on a showtime
+  const { data } = await api(`/api/seats?show=${showId}`);
+  seatModal = { showId, count:1, data };
+  const tiers = [...new Map(data.tiers.map(t => [t.tier, t])).values()];
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay';
+  overlay.id = 'seatModal';
+  overlay.innerHTML = `<div class="modal">
+    <h2>How many seats?</h2>
+    <div class="counts" id="counts">${Array.from({length:10}, (_, i) =>
+      `<span class="count ${i === 0 ? 'on' : ''}" data-n="${i+1}">${i+1}</span>`).join('')}</div>
+    <div class="tierprices">${tiers.map(t =>
+      `<div><b>${t.tier.toUpperCase()} ROWS</b><div class="p">&#8377;${t.price}</div></div>`).join('')}</div>
+    <button class="btn" onclick="openSeatsWithCount()">Select Seats</button>
+  </div>`;
+  document.body.appendChild(overlay);
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeSeatModal(); });
+  document.getElementById('counts').onclick = e => {
+    const c = e.target.closest('.count');
+    if (!c) return;
+    seatModal.count = +c.dataset.n;
+    document.querySelectorAll('#counts .count').forEach(x => x.classList.toggle('on', x === c));
+  };
+}
+
+function closeSeatModal() {
+  const el = document.getElementById('seatModal');
+  if (el) el.remove();
+  seatModal = null;
+}
+
+function openSeatsWithCount() {
+  const { showId, count, data } = seatModal;
+  closeSeatModal();
+  seatState = { showId, labels:new Set(), hold:null, timer:null, data, max:count };
+  renderSeatPage();
+}
+
+async function openSeats(showId, max) {
+  const { data } = await api(`/api/seats?show=${showId}`);
+  seatState = { showId, labels:new Set(), hold:null, timer:null, data, max:max || 10 };
+  renderSeatPage();
+}
+
+function renderSeatPage() {
+  const { data } = seatState;
+  const taken = new Set(data.taken);
+  const tierHeads = {};
+  data.tiers.forEach(t => tierHeads[t.row] = t);
+  let grid = '', lastTier = '';
+  for (let r = 0; r < data.rows; r++) {
+    const L = String.fromCharCode(65 + r);
+    const t = tierHeads[L];
+    if (t.tier !== lastTier) { grid += `<div class="tierhead">${t.tier} · &#8377;${t.price}</div>`; lastTier = t.tier; }
+    let row = '';
+    for (let c = 1; c <= data.cols; c++) {
+      const id = L + c;
+      const cls = taken.has(id) ? 'taken' : (seatState.labels.has(id) ? 'picked' : '');
+      row += `<div class="seat ${cls}" data-id="${id}">${c}</div>`;
+    }
+    grid += `<div class="seatrow"><span class="rowlbl">${L}</span>${row}</div>`;
+  }
+  const picked = [...seatState.labels].sort(seatOrder);
+  const total = picked.reduce((s, id) => s + priceOfRow(id[0]), 0);
+  app.innerHTML = `
+    <div class="panel">
+      <h1 style="margin-top:0">${esc(ctx.title)}</h1>
+      <div class="muted">${esc(ctx.city)} · ${esc(data.date)} · ${data.format} · ${data.language}</div>
+      <div style="margin-top:18px" class="screen">ALL EYES THIS WAY PLEASE</div>
+      <div id="grid">${grid}</div>
+      <div class="legend">
+        <span><i style="background:#d9f5e4;border:1px solid var(--green)"></i>Available</span>
+        <span><i style="background:var(--brand)"></i>Selected (temporary)</span>
+        <span><i style="background:#e6e6e6"></i>Sold</span>
+      </div>
+      <div class="bar">
+        <div id="summary">${picked.length ? `Seats <b>${picked.join(', ')}</b> · <b>&#8377;${total}</b>` : `<span class="muted">Select up to ${seatState.max} seat${seatState.max > 1 ? 's' : ''}</span>`}</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn ghost" onclick="backToTimes()">Back</button>
+          <button class="btn" id="confirmSeats" ${picked.length ? '' : 'disabled'} onclick="holdAndAskDetails()">Confirm seats</button>
+        </div>
+      </div>
+      <div class="err" id="err"></div>
+    </div>`;
+  document.getElementById('grid').onclick = e => {
+    const s = e.target.closest('.seat');
+    if (!s || s.classList.contains('taken') || seatState.hold) return;
+    const id = s.dataset.id;
+    if (seatState.labels.has(id)) seatState.labels.delete(id); else {
+      if (seatState.labels.size >= seatState.max) { document.getElementById('err').textContent = `You can pick up to ${seatState.max} seats.`; return; }
+      seatState.labels.add(id);
+    }
+    renderSeatPage();
+  };
+}
+
+function priceOfRow(letter) {
+  const t = seatState.data.tiers.find(x => x.row === letter);
+  return t ? t.price : 0;
+}
+
+/** Natural seat order: row letter, then seat number (F2 before F10). */
+function seatOrder(a, b) {
+  return a[0] === b[0] ? parseInt(a.slice(1)) - parseInt(b.slice(1)) : a[0].localeCompare(b[0]);
+}
+
+function backToTimes() { clearSeatTimer(); moviePage(ctx.city, ctx.movie, [`<a href="/${encodeURIComponent(ctx.city)}" data-link>${esc(ctx.city)}</a>`, `<a href="/${encodeURIComponent(ctx.city)}/${ctx.movie}" data-link>${esc(ctx.movie)}</a>`]); }
+
+// Step 1: hold the picked seats for 3 minutes (server-side), then show the details form.
+async function holdAndAskDetails() {
+  const err = document.getElementById('err');
+  const labels = [...seatState.labels];
+  const r = await post('/api/hold', { showId:seatState.showId, seats:labels.join(',') });
+  if (!r.ok) {
+    err.textContent = r.data.error;
+    await openSeats(seatState.showId, seatState.max); // refresh taken seats
+    return;
+  }
+  seatState.hold = { id:r.data.holdId, total:r.data.total, seats:r.data.seatLabels, expires:Date.now() + r.data.holdSeconds * 1000 };
+  renderDetailsForm();
+}
+
+function renderDetailsForm() {
+  const h = seatState.hold;
+  app.innerHTML = `
+    <div class="panel">
+      <h1 style="margin-top:0">Your details</h1>
+      <div class="muted">${esc(ctx.title)} · ${esc(ctx.city)} · Seats <b>${h.seats.join(', ')}</b> · Total <b>&#8377;${h.total}</b></div>
+      <div class="muted" style="margin-top:6px">Seats held for <span class="timer" id="timer"></span></div>
+      <form class="stack" id="details" style="margin-top:14px" onsubmit="return false">
+        <label>Full name <input name="name" required></label>
+        <label>Phone number (10 digits) <input name="phone" inputmode="numeric" maxlength="10" required></label>
+        <label>Email <input name="email" type="email" required></label>
+        <div class="muted">A ticket ID is generated when you confirm.</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn ghost" type="button" onclick="releaseAndBack()">Cancel</button>
+          <button class="btn" type="button" id="confirmBtn" onclick="confirmBooking()">Confirm booking</button>
+        </div>
+        <div class="err" id="err"></div>
+      </form>
+    </div>`;
+  startTimer();
+}
+
+function startTimer() {
+  const tick = () => {
+    const left = Math.max(0, Math.round((seatState.hold.expires - Date.now()) / 1000));
+    const el = document.getElementById('timer');
+    if (el) el.textContent = `${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
+    if (left <= 0) {
+      clearInterval(seatState.timer);
+      seatState.hold = null;
+      seatState.labels.clear();
+      openSeats(seatState.showId, seatState.max).then(() => {
+        document.getElementById('err').textContent = 'Your hold expired. Please select seats again.';
+      });
+    }
+  };
+  tick();
+  seatState.timer = setInterval(tick, 1000);
+}
+
+async function releaseAndBack() {
+  if (seatState.hold) await post('/api/release', { showId:seatState.showId, holdId:seatState.hold.id });
+  seatState.hold = null;
+  clearSeatTimer();
+  backToTimes();
+}
+
+// Step 2: confirm the booking with the customer details.
+async function confirmBooking() {
+  const form = document.getElementById('details');
+  const err = document.getElementById('err');
+  if (!form.reportValidity()) return;
+  const f = Object.fromEntries(new FormData(form));
+  const btn = document.getElementById('confirmBtn');
+  btn.disabled = true;
+  const r = await post('/api/confirm', { showId:seatState.showId, holdId:seatState.hold.id,
+                                          name:f.name, phone:f.phone, email:f.email });
+  if (!r.ok) { err.textContent = r.data.error; btn.disabled = false; return; }
+  clearSeatTimer();
+  go(`/${encodeURIComponent(ctx.city)}/${ctx.movie}/${r.data.id}`);
+}
+
+// ----- ticket page -----
+async function ticketPage(id) {
+  const { ok, data:t } = await api(`/api/ticket?id=${encodeURIComponent(id)}`);
+  if (!ok) { app.innerHTML = `<div class="panel"><h1>Ticket not found</h1><a href="/" data-link>Go home</a></div>`; setCrumb([]); return; }
+  setCrumb([`<a href="/${encodeURIComponent(t.city)}" data-link>${esc(t.city)}</a>`, esc(t.movie)]);
+  app.innerHTML = `
+    <div class="success-banner">Booking confirmed</div>
+    <div class="ticket">
+      <div class="top">
+        <h2>${esc(t.movie)}</h2>
+        <div class="sub">${esc(t.date)} · ${t.time} · ${t.format} · ${t.language}</div>
+      </div>
+      <div class="body">
+        <div><b>Customer</b>${esc(t.customer)}</div>
+        <div><b>Phone</b>${esc(t.phone)}</div>
+        <div><b>Email</b>${esc(t.email)}</div>
+        <div><b>Seats</b>${t.seats.join(', ')}</div>
+        <div><b>Theatre</b>${esc(t.theatre)}</div>
+        <div><b>City</b>${esc(t.city)}</div>
+        <div><b>Total paid</b>&#8377;${t.total}</div>
+        <div><b>Ticket ID</b><span class="id">${t.id}</span></div>
+      </div>
+      <div class="foot">
+        <span class="muted">Show this ticket at the entrance.</span>
+        <span style="display:flex;gap:8px">
+          <button class="btn ghost" onclick="cancelBooking('${t.id}')">Cancel booking</button>
+          <a class="btn" href="/api/ticket/${t.id}.pdf" download>Download PDF</a>
+        </span>
+      </div>
+    </div>
+    <p style="text-align:center;margin-top:18px"><a href="/" data-link class="btn ghost">Book another movie</a></p>`;
+}
+
+async function cancelBooking(id) {
+  if (!confirm(`Cancel booking ${id}? Your seats will be released.`)) return;
+  const r = await post('/api/cancel', { ticketId:id });
+  if (!r.ok) { alert(r.data.error || 'Could not cancel this booking.'); return; }
+  setCrumb([]);
+  app.innerHTML = `<div class="panel" style="text-align:center">
+    <h1>Booking cancelled</h1>
+    <p class="muted">Ticket <b>${esc(id)}</b> has been cancelled and the seats are available again.</p>
+    <a href="/" data-link class="btn">Book another movie</a></div>`;
+}
+
+// ----- my bookings -----
+async function bookingsPage() {
+  setCrumb(['My bookings']);
+  const { data } = await api('/api/bookings');
+  app.innerHTML = `<h1>My bookings</h1><div class="panel">` + (data.length ? data.map(t => `
+    <div class="bk"><span><a href="/ticket/${t.id}" data-link><b>${t.id}</b></a> · ${esc(t.customer)} · ${esc(t.movie)}</span>
+    <span class="muted">${esc(t.date)} ${t.time} · ${t.seats.join(', ')} · &#8377;${t.total}</span></div>`).join('')
+    : '<p class="muted">No bookings yet.</p>') + `</div>`;
+}
+
+route();
+</script>
+</body>
+</html>

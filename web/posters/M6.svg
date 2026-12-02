@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450" viewBox="0 0 300 450">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f1433"/><stop offset="1" stop-color="#7e22ce"/></linearGradient></defs>
+  <rect width="300" height="450" fill="url(#g)"/>
+  <circle cx="150" cy="170" r="90" fill="#ffffff22"/>
+  <circle cx="150" cy="170" r="50" fill="#ffffff33"/>
+  <text x="150" y="300" text-anchor="middle" font-family="Arial Black,Arial" font-size="30" fill="#fff">Lucky Bhaskar</text>
+  <text x="150" y="335" text-anchor="middle" font-family="Arial" font-size="14" fill="#ffffffcc" letter-spacing="3">DRAMA</text>
+  <text x="150" y="420" text-anchor="middle" font-family="Arial" font-size="12" fill="#ffffff99">CINEHUB</text>
+</svg>
