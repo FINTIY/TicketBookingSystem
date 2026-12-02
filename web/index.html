@@ -144,13 +144,14 @@ const app = document.getElementById('app');
 const crumb = document.getElementById('crumb');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const API_BASE = 'https://your-java-backend.onrender.com'; // <-- replace with your Render/Railway backend URL
 
 // Current picks: city, movie (slug), language, format, and the show we're booking.
 let ctx = { city:null, movie:null, lang:null, fmt:null, theatre:'' };
 let seatState = null;   // { showId, labels:Set, hold:{id,expires,total,seats}, timer }
 
 async function api(path, opts) {
-  const r = await fetch(path, opts);
+  const r = await fetch(API_BASE + path, opts);
   const data = await r.json().catch(() => ({}));
   return { ok:r.ok, data };
 }

@@ -71,6 +71,14 @@ public class Main {
 
     static void api(HttpExchange ex) throws IOException {
         String path = ex.getRequestURI().getPath();
+        if ("OPTIONS".equals(ex.getRequestMethod())) {
+            ex.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
+            ex.getResponseHeaders().set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+            ex.getResponseHeaders().set("Access-Control-Allow-Headers", "Content-Type");
+            ex.sendResponseHeaders(204, -1);
+            ex.getResponseBody().close();
+            return;
+        }
         Map<String, String> q = query(ex);
         try {
             switch (path) {
@@ -275,6 +283,7 @@ public class Main {
 
     static void send(HttpExchange ex, int code, String type, byte[] body) throws IOException {
         ex.getResponseHeaders().set("Content-Type", type);
+        ex.getResponseHeaders().set("Access-Control-Allow-Origin", "*"); // let Vercel frontend call this API
         ex.sendResponseHeaders(code, body.length);
         try (OutputStream os = ex.getResponseBody()) { os.write(body); }
     }
